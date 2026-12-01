@@ -1,8 +1,9 @@
 'use client';
-
-import { addNewUserAction } from "@/actions";
-import { Button } from "../button";
-
+import { useContext} from "react";
+import { UserContext } from "@/context";
+import { addNewUserAction, editUserAction } from "@/actions";
+import { AddNewUserFormControls, addNewUserFormInitialState } from "@/utils";
+import { Button } from "../ui/button";
 import {
   Dialog,
   DialogContent,
@@ -10,31 +11,40 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-
-
-
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { AddNewUserFormControls, addNewUserFormInitialState } from "@/utils";
-import { useState } from "react";
+
 
 
 function AddNewUser() {
-    const [openPopup, setOpenPopup] = useState(false);
-    const [addNewUserFormData, setAddNewUserFormData] = useState(addNewUserFormInitialState);
-
+    const {
+        openPopup,
+        setOpenPopup,
+        addNewUserFormData,
+        setAddNewUserFormData,
+        currentEditedId,
+        setCurrentEditedId
+    } = 
+    useContext(UserContext);
+    console.log(addNewUserFormData)
+  
 
 function handleSaveButtonValid(){
-    return Object.keys(addNewUserFormData).every(key=> addNewUserFormData[key].trim()!== '')
+    return Object.keys(addNewUserFormData)
+    .every(key=> addNewUserFormData[key].trim()!== '')
 }
 
 async function handleAddNewUserAction(){
-    const result = await addNewUserAction(addNewUserFormData);
+    const result = currentEditedId !== null ? await editUserAction(
+        currentEditedId, addNewUserFormData
+    ) :
+    await addNewUserAction(addNewUserFormData);
     console.log(result);
     
     if(result.success) {
         setOpenPopup(false);
-        setAddNewUserFormData(addNewUserFormInitialState)
+        setAddNewUserFormData(addNewUserFormInitialState);
+        setCurrentEditedId(null);
     }
 }
 
@@ -45,11 +55,16 @@ async function handleAddNewUserAction(){
             <Button onClick={()=> setOpenPopup(true)}>Add New User</Button>
             <Dialog open={openPopup} onOpenChange={()=>{
                 setOpenPopup(false)
-                setAddNewUserFormData(addNewUserFormInitialState)
+                setAddNewUserFormData(addNewUserFormInitialState);
+                setCurrentEditedId(null);
             }}>
                 <DialogContent className="sm:max-w-sm">
                     <DialogHeader>
-                        <DialogTitle>Add new User</DialogTitle>
+                        <DialogTitle>
+                            {
+                            currentEditedId !== null ? 'Edit User' : "Add New User"
+                            }
+                        </DialogTitle>
                     </DialogHeader>
                     <form action={handleAddNewUserAction} className='grid gap-4 py-4'>
                         <div>
